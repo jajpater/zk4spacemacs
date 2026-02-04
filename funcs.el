@@ -245,10 +245,6 @@ CALLBACK is called with the list of notes."
      notebook
      opts
      (lambda (result)
-       (message "zk4s: zk.list result type: %s, length: %s"
-                (type-of result)
-                (if (or (vectorp result) (listp result)) (length result) "N/A"))
-       (message "zk4s: zk.list first item: %S" (if (vectorp result) (aref result 0) (car result)))
        (when callback
          ;; Result is a vector of notes, convert to list
          (funcall callback (append result nil)))))))
@@ -262,7 +258,6 @@ CALLBACK is called with the list of tags."
    (zk4s--ensure-notebook)
    nil  ; no options needed
    (lambda (result)
-     (message "zk4s: tag.list first item: %S" (if (vectorp result) (aref result 0) (car result)))
      (when callback
        ;; Result is a vector of tags, convert to list
        (funcall callback (append result nil))))))
@@ -281,7 +276,6 @@ CALLBACK is called after completion."
     (when-let ((title (plist-get options :title)))
       (setq opts (plist-put opts :title title)))
 
-    (message "zk4s: zk.link target=%s notebook=%s opts=%S" target notebook opts)
     (zk4s--lsp-execute-command
      "zk.link"
      notebook

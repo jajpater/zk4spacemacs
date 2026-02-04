@@ -161,15 +161,12 @@ Returns a cons cell (display-string . tag)."
   "Open Helm interface for notes.
 OPTIONS is passed to `zk4s-list' for filtering."
   (interactive)
-  (message "zk4s: Loading notes...")
   (zk4s-list
    options
    (lambda (notes)
-     (message "zk4s: Received %d notes" (length notes))
      (if notes
          (progn
            (setq zk4s-helm--notes-cache notes)
-           (message "zk4s: Opening Helm with %d notes" (length zk4s-helm--notes-cache))
            (helm :sources (helm-make-source "zk Notes" 'zk4s-helm-notes-source)
                  :buffer "*helm zk notes*"
                  :prompt "Note: "))
@@ -178,7 +175,6 @@ OPTIONS is passed to `zk4s-list' for filtering."
 (defun zk4s-helm-tags ()
   "Open Helm interface for tags."
   (interactive)
-  (message "zk4s: Loading tags...")
   (zk4s-tag-list
    (lambda (tags)
      (if tags
@@ -193,7 +189,6 @@ OPTIONS is passed to `zk4s-list' for filtering."
   "Open Helm to select a note and insert a link."
   (interactive)
   (let ((location (zk4s--lsp-location-at-point)))
-    (message "zk4s: Loading notes for link insertion...")
     (zk4s-list
      nil
      (lambda (notes)
@@ -216,7 +211,6 @@ OPTIONS is passed to `zk4s-list' for filtering."
         (location (zk4s--lsp-location-from-selection)))
     (unless selection
       (user-error "No text selected"))
-    (message "zk4s: Loading notes for link insertion...")
     (zk4s-list
      (list :match selection)
      (lambda (notes)

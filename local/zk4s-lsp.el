@@ -36,23 +36,18 @@ OPTIONS is a hash-table or plist with command options (second argument).
 CALLBACK is called with the result."
   (let ((workspace (zk4s--get-lsp-workspace)))
     (if workspace
-        (progn
-          (message "zk4s: Executing LSP command: %s" command)
-          (with-lsp-workspace workspace
-            ;; zk LSP expects: arguments = [path, options]
-            (let ((params (list :command command
-                                :arguments (vector path (zk4s--ensure-hash-table options)))))
-              (lsp-request-async
-               "workspace/executeCommand"
-               params
-               (lambda (result)
-                 (message "zk4s: LSP command completed: %s" command)
-                 (funcall callback result))
-               :mode 'detached
-               :error-handler (lambda (err)
-                                (message "zk4s: LSP error for %s: %s" command err))))))
-      ;; No workspace - try to start LSP or use fallback
-      (message "zk4s: No LSP workspace found, trying to start...")
+        (with-lsp-workspace workspace
+          ;; zk LSP expects: arguments = [path, options]
+          (let ((params (list :command command
+                              :arguments (vector path (zk4s--ensure-hash-table options)))))
+            (lsp-request-async
+             "workspace/executeCommand"
+             params
+             callback
+             :mode 'detached
+             :error-handler (lambda (err)
+                              (message "zk4s: LSP error: %s" err)))))
+      ;; No workspace - try to start LSP
       (zk4s--start-lsp-and-retry command path options callback))))
 
 (defun zk4s--start-lsp-and-retry (command path options callback)
@@ -74,9 +69,7 @@ COMMAND, PATH, OPTIONS, and CALLBACK are passed to `zk4s--lsp-execute-command'."
          (lambda ()
            (let ((ws (zk4s--get-lsp-workspace)))
              (if ws
-                 (progn
-                   (message "zk4s: LSP started successfully")
-                   (zk4s--lsp-execute-command command path options callback))
+                 (zk4s--lsp-execute-command command path options callback)
                (message "zk4s: Failed to start LSP. Is 'zk' installed and in PATH?")))))))))
 
 (defun zk4s--lsp-execute-command-sync (command path options)
