@@ -1,0 +1,210 @@
+#+TITLE: zk4spacemacs layer
+
+#+TAGS: layer|tools|notes
+
+* Table of Contents                     :TOC_5_gh:noexport:
+- [[#description][Description]]
+  - [[#features][Features]]
+- [[#install][Install]]
+  - [[#requirements][Requirements]]
+  - [[#layer-installation][Layer Installation]]
+- [[#configuration][Configuration]]
+  - [[#layer-variables][Layer Variables]]
+- [[#key-bindings][Key bindings]]
+  - [[#global-bindings][Global bindings]]
+  - [[#visual-mode-bindings][Visual mode bindings]]
+  - [[#optional-markdown-mode-bindings][Optional markdown-mode bindings]]
+
+* Description
+This layer provides Spacemacs integration for [[https://github.com/zk-org/zk][zk]], a plain text note-taking
+assistant with support for Zettelkasten-style linking.
+
+This is an LSP-based port of [[https://github.com/zk-org/zk-nvim][zk-nvim]], providing equivalent functionality
+in Spacemacs with Helm-based pickers.
+
+** Features
+- LSP integration via =lsp-mode= (auto-completion, hover, go-to-definition)
+- Create, search, and navigate notes
+- Link management (backlinks, forward links)
+- Tag-based filtering
+- Helm-based pickers for notes and tags
+
+* Install
+
+** Requirements
+- [[https://github.com/zk-org/zk][zk]] >= 0.15.1 (the CLI tool)
+- Spacemacs with =lsp=, =helm=, and =markdown= layers enabled
+
+** Layer Installation
+
+Clone or symlink this layer to your Spacemacs private layers:
+
+#+begin_src shell
+# Option 1: Symlink from this repository
+ln -s /path/to/zk-nvim/spacemacs/zk4spacemacs ~/.emacs.d/private/zk4spacemacs
+
+# Option 2: Copy the directory
+cp -r /path/to/zk-nvim/spacemacs/zk4spacemacs ~/.emacs.d/private/
+#+end_src
+
+Then add the layer to your =~/.spacemacs=:
+
+#+begin_src emacs-lisp
+dotspacemacs-configuration-layers
+'(
+  ;; ... other layers ...
+  zk4spacemacs
+  )
+#+end_src
+
+* Configuration
+
+** Layer Variables
+
+| Variable                        | Default           | Description                               |
+|---------------------------------+-------------------+-------------------------------------------|
+| =zk4s-notebook-dir=             | =nil=             | Fixed notebook directory (nil = auto)     |
+| =zk4s-enable-markdown-bindings= | =nil=             | Enable SPC m z bindings in markdown-mode  |
+| =zk4s-default-edit-action=      | ='current-window= | How notes are opened                      |
+| =zk4s-lsp-init-options=         | ='()=             | Extra options for zk LSP server           |
+
+** Notebook Detection
+
+The layer automatically detects your notebook in this order:
+
+1. Current buffer/directory (looks for =.zk= folder)
+2. Runtime selected notebook (via =zk4s-select-notebook=)
+3. Configured =zk4s-notebook-dir= layer variable
+4. Environment variable =ZK_NOTEBOOK_DIR=
+5. Global zk config =~/.config/zk/config.toml= =[notebook] dir=
+6. Interactive prompt (asks you to select a directory)
+
+** Environment Variables and GUI Emacs
+
+If you start Emacs from a GUI launcher (not from terminal), environment variables
+like =ZK_NOTEBOOK_DIR= from your =.bashrc= or =.zshrc= may not be available.
+This is because GUI applications are started by the window manager, not a shell.
+
+Solutions:
+
+1. *Set the variable in =~/.profile=* (loaded at login):
+   #+begin_src bash
+   export ZK_NOTEBOOK_DIR=/path/to/your/notebook
+   #+end_src
+
+2. *Use the =exec-path-from-shell= package* in Emacs:
+   #+begin_src emacs-lisp
+   ;; In dotspacemacs/user-config:
+   (exec-path-from-shell-copy-env "ZK_NOTEBOOK_DIR")
+   #+end_src
+
+3. *Set it in systemd user environment* (Linux with systemd):
+   #+begin_src bash
+   systemctl --user set-environment ZK_NOTEBOOK_DIR=/path/to/your/notebook
+   #+end_src
+
+Alternatively, just configure =zk4s-notebook-dir= in your layer variables, or
+rely on the global =~/.config/zk/config.toml= which is always read.
+
+** Link Format Configuration
+
+The format of inserted links (wiki-style or markdown) is configured per notebook
+in =.zk/config.toml=, not in Spacemacs.
+
+For *markdown-style* links like =[Title](path.md)=:
+#+begin_src toml
+[format.markdown]
+link-format = "markdown"
+#+end_src
+
+For *wiki-style* links like =[[path]]=:
+#+begin_src toml
+[format.markdown]
+link-format = "wiki"
+#+end_src
+
+You can also use a custom template:
+#+begin_src toml
+[format.markdown]
+link-format = "{{link}}"
+#+end_src
+
+See the [[https://github.com/zk-org/zk/blob/main/docs/note-format.md][zk documentation]] for more format options.
+
+Example configuration with variables:
+
+#+begin_src emacs-lisp
+dotspacemacs-configuration-layers
+'(
+  (zk4spacemacs :variables
+                zk4s-notebook-dir "~/notes"
+                zk4s-enable-markdown-bindings t
+                zk4s-default-edit-action 'other-window)
+  )
+#+end_src
+
+* Key bindings
+
+** Global bindings
+
+All global bindings are under ~SPC o z~ (user -> zk):
+
+| Key binding | Command                      | Description                      |
+|-------------+------------------------------+----------------------------------|
+| ~SPC o z n~ | =zk4s-notes=                 | Open notes picker                |
+| ~SPC o z N~ | =zk4s-new-note=              | Create new note                  |
+| ~SPC o z t~ | =zk4s-tags=                  | Open tags picker                 |
+| ~SPC o z l~ | =zk4s-links=                 | Show forward links from note     |
+| ~SPC o z L~ | =zk4s-backlinks=             | Show backlinks to note           |
+| ~SPC o z I~ | =zk4s-insert-link=           | Insert link at point             |
+| ~SPC o z i~ | =zk4s-index-notebook=        | Index the notebook               |
+| ~SPC o z b~ | =zk4s-buffers=               | Show open zk buffers             |
+| ~SPC o z c~ | =zk4s-cd=                    | Change to notebook root          |
+| ~SPC o z s~ | =zk4s-select-notebook=       | Select/switch notebook           |
+
+** Evil Ex-Commands
+
+For users who prefer vim-style commands, the following ex-commands are available:
+
+| Command                      | Function                          |
+|------------------------------+-----------------------------------|
+| =:ZkNotes=                   | =zk4s-notes=                      |
+| =:ZkNew=                     | =zk4s-new-note=                   |
+| =:ZkTags=                    | =zk4s-tags=                       |
+| =:ZkLinks=                   | =zk4s-links=                      |
+| =:ZkBacklinks=               | =zk4s-backlinks=                  |
+| =:ZkInsertLink=              | =zk4s-insert-link=                |
+| =:ZkIndex=                   | =zk4s-index-notebook=             |
+| =:ZkBuffers=                 | =zk4s-buffers=                    |
+| =:ZkCd=                      | =zk4s-cd=                         |
+| =:ZkMatch=                   | =zk4s-match=                      |
+| =:ZkNewFromTitleSelection=   | =zk4s-new-from-title-selection=   |
+| =:ZkNewFromContentSelection= | =zk4s-new-from-content-selection= |
+| =:ZkInsertLinkAtSelection=   | =zk4s-insert-link-at-selection=   |
+
+** Visual mode bindings
+
+These work with a text selection:
+
+| Key binding | Command                           | Description                        |
+|-------------+-----------------------------------+------------------------------------|
+| ~SPC o z T~ | =zk4s-new-from-title-selection=   | Create note with selection as title |
+| ~SPC o z C~ | =zk4s-new-from-content-selection= | Create note with selection as content |
+| ~SPC o z m~ | =zk4s-match=                      | Filter notes matching selection    |
+
+** Optional markdown-mode bindings
+
+When =zk4s-enable-markdown-bindings= is =t=, additional bindings are available
+under ~SPC m z~ in markdown buffers:
+
+| Key binding | Command              |
+|-------------+----------------------|
+| ~SPC m z n~ | =zk4s-notes=         |
+| ~SPC m z N~ | =zk4s-new-note=      |
+| ~SPC m z l~ | =zk4s-links=         |
+| ~SPC m z L~ | =zk4s-backlinks=     |
+| ~SPC m z I~ | =zk4s-insert-link=   |
+| ~SPC m z t~ | =zk4s-tags=          |
+| ~SPC m z i~ | =zk4s-index-notebook= |
+| ~SPC m z b~ | =zk4s-buffers=       |
+| ~SPC m z c~ | =zk4s-cd=            |
